@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Asset Development · Risk Review Portal</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:#F1F5F9;min-height:100vh}
+.header{background:#00205B;padding:18px 24px}
+.header-inner{max-width:960px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.oq-badge{width:34px;height:34px;background:#E8621A;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:12px;letter-spacing:1px;margin-right:10px;vertical-align:middle;flex-shrink:0}
+.header-sub{color:#93C5FD;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+.header-title{color:#fff;font-size:20px;font-weight:800;margin-top:4px}
+.sync-status{font-size:11px;padding:4px 10px;border-radius:20px;font-weight:600;background:rgba(255,255,255,0.1);color:#93C5FD;display:inline-flex;align-items:center;gap:5px;margin-top:4px}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:#22C55E;display:inline-block}
+.sync-dot.syncing{background:#F59E0B;animation:pulse 1s infinite}
+.sync-dot.error{background:#DC2626}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.main{max-width:960px;margin:0 auto;padding:24px}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stat-card{background:#fff;border:1.5px solid #E5E7EB;border-radius:10px;padding:14px 16px}
+.stat-value{font-size:28px;font-weight:800;line-height:1}
+.stat-label{font-size:11px;color:#6B7280;margin-top:3px;font-weight:500}
+.progress-card{background:#fff;border:1.5px solid #E5E7EB;border-radius:10px;padding:14px 18px;margin-bottom:18px}
+.progress-header{display:flex;justify-content:space-between;margin-bottom:6px}
+.progress-label{font-size:12px;color:#6B7280}
+.progress-pct{font-size:12px;font-weight:700;color:#00205B}
+.progress-bar-bg{height:7px;background:#E5E7EB;border-radius:4px;overflow:hidden}
+.progress-bar-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,#E8621A,#FF8C42);transition:width .4s}
+.controls-row{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;align-items:center}
+.search-input{flex:1;min-width:180px;padding:8px 12px;border:1.5px solid #D1D5DB;border-radius:8px;font-size:13px;outline:none;font-family:inherit}
+.search-input:focus{border-color:#E8621A}
+.filter-btn{padding:8px 14px;border-radius:8px;border:1.5px solid #D1D5DB;font-size:12px;font-weight:600;cursor:pointer;background:#fff;color:#374151;font-family:inherit;white-space:nowrap}
+.filter-btn.active{background:#E8621A;border-color:#E8621A;color:#fff}
+.btn-add{padding:8px 16px;border-radius:8px;border:none;background:#00205B;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;display:flex;align-items:center;gap:6px;margin-left:auto}
+.btn-add:hover{background:#001A47}
+.section-wrap{margin-bottom:28px}
+.section-header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:10px}
+.section-title{font-size:13px;font-weight:700;color:#00205B;text-transform:uppercase;letter-spacing:.06em}
+.section-sub{font-size:11px;color:#6B7280;margin-top:2px}
+.section-count{font-size:11px;color:#6B7280}
+.risk-list{display:flex;flex-direction:column;gap:10px}
+.risk-card{background:#fff;border:1.5px solid #E5E7EB;border-left:4px solid #E5E7EB;border-radius:12px;padding:18px 20px;cursor:pointer;transition:box-shadow .2s}
+.risk-card:hover{box-shadow:0 4px 16px rgba(0,0,0,.1)}
+.risk-card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+.risk-id{font-size:11px;font-weight:700;color:#E8621A;letter-spacing:.06em}
+.risk-title{font-size:14px;font-weight:700;color:#00205B;margin-top:4px;line-height:1.3}
+.risk-desc{font-size:12px;color:#6B7280;margin-bottom:10px;line-height:1.5}
+.risk-footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
+.risk-meta{display:flex;gap:16px;flex-wrap:wrap}
+.risk-meta-item{font-size:11px;color:#6B7280}
+.tags{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0;margin-left:12px}
+.status-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap}
+.status-dot{width:6px;height:6px;border-radius:50%;display:inline-block;flex-shrink:0}
+.score-badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;white-space:nowrap}
+.source-tag{font-size:10px;font-weight:700;padding:2px 7px;border-radius:6px;white-space:nowrap;letter-spacing:.04em;text-transform:uppercase}
+.mini-bar-wrap{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.mini-bar-bg{width:60px;height:4px;background:#E5E7EB;border-radius:4px;overflow:hidden}
+.mini-bar-fill{height:100%;border-radius:4px}
+.del-btn{background:none;border:none;color:#D1D5DB;font-size:14px;cursor:pointer;padding:2px 4px;line-height:1;border-radius:4px;flex-shrink:0}
+.del-btn:hover{color:#DC2626;background:#FEF2F2}
+.footer-note{margin-top:8px;padding:12px 16px;background:#EFF6FF;border-radius:8px;border:1px solid #BFDBFE;font-size:12px;color:#1E40AF;line-height:1.5}
+.empty-state{text-align:center;padding:30px 20px;color:#9CA3AF;background:#fff;border-radius:12px;font-size:13px;border:1.5px dashed #E5E7EB}
+.loading-state{text-align:center;padding:40px 20px;color:#6B7280;font-size:13px}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1000;align-items:center;justify-content:center;padding:20px}
+.overlay.open{display:flex}
+.modal{background:#fff;border-radius:14px;width:100%;max-width:700px;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 25px 60px rgba(0,0,0,.25);overflow:hidden}
+.modal-header{background:#00205B;padding:20px 24px;display:flex;justify-content:space-between;align-items:flex-start}
+.modal-id{color:#E8621A;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+.modal-title-text{color:#fff;font-size:15px;font-weight:700;line-height:1.3}
+.modal-close{color:#9CA3AF;background:none;border:none;font-size:22px;cursor:pointer;line-height:1;padding:0;flex-shrink:0}
+.score-row{padding:12px 24px;background:#F9FAFB;border-bottom:1px solid #E5E7EB;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.score-block{text-align:center}
+.score-sublabel{font-size:10px;color:#6B7280;text-transform:uppercase;font-weight:600}
+.score-num{font-size:22px;font-weight:800;color:#00205B}
+.score-op{display:flex;align-items:center;color:#9CA3AF;font-weight:700;font-size:16px}
+.rating-tag{padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700}
+.modal-body{overflow-y:auto;padding:20px 24px;flex:1}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{margin-bottom:16px}
+.field label{display:block;font-size:11px;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;padding:8px 10px;border:1.5px solid #D1D5DB;border-radius:7px;font-size:13px;color:#111827;background:#fff;font-family:inherit;outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#E8621A}
+.field textarea{resize:vertical}
+.modal-footer{padding:16px 24px;border-top:1px solid #E5E7EB;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.btn{padding:9px 20px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;border:1.5px solid}
+.btn-cancel{background:#fff;color:#374151;border-color:#D1D5DB}
+.btn-save{background:#E8621A;color:#fff;border-color:#E8621A;font-weight:700}
+.btn-validate{background:#00205B;color:#fff;border-color:#00205B;font-weight:700}
+.add-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1001;align-items:center;justify-content:center;padding:20px}
+.add-overlay.open{display:flex}
+.add-modal{background:#fff;border-radius:14px;width:100%;max-width:500px;box-shadow:0 25px 60px rgba(0,0,0,.25);overflow:hidden}
+.add-modal-header{background:#00205B;padding:18px 24px;display:flex;justify-content:space-between;align-items:center}
+.add-modal-header h3{color:#fff;font-size:15px;font-weight:700}
+.add-modal-body{padding:20px 24px}
+.add-modal-footer{padding:14px 24px;border-top:1px solid #E5E7EB;display:flex;gap:10px;justify-content:flex-end}
+.confirm-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1002;align-items:center;justify-content:center;padding:20px}
+.confirm-overlay.open{display:flex}
+.confirm-box{background:#fff;border-radius:12px;width:100%;max-width:360px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,.2)}
+.confirm-box h3{font-size:15px;font-weight:700;color:#00205B;margin-bottom:8px}
+.confirm-box p{font-size:13px;color:#6B7280;margin-bottom:20px;line-height:1.5}
+.confirm-btns{display:flex;gap:10px;justify-content:flex-end}
+.btn-del-confirm{padding:9px 20px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;border:none;background:#DC2626;color:#fff;font-family:inherit}
+@media(max-width:600px){.stats-grid{grid-template-columns:repeat(2,1fr)}.form-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div>
+      <div style="display:flex;align-items:center">
+        <span class="oq-badge">OQ</span>
+        <span class="header-sub">RPI &middot; Governance, Risk &amp; Control</span>
+      </div>
+      <div class="header-title">Asset Development &middot; Risk Review Portal</div>
+      <div class="sync-status"><span class="sync-dot" id="syncDot"></span><span id="syncText">Connecting...</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-value" style="color:#00205B" id="statTotal">—</div><div class="stat-label">Total Risks</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:#1D4ED8" id="statPending">—</div><div class="stat-label">Pending Review</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:#B45309" id="statProgress">—</div><div class="stat-label">In Progress</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:#15803D" id="statValidated">—</div><div class="stat-label">Validated</div></div>
+  </div>
+  <div class="progress-card">
+    <div class="progress-header"><span class="progress-label">Validation Progress</span><span class="progress-pct" id="progressPct">0%</span></div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressBar" style="width:0%"></div></div>
+  </div>
+  <div class="controls-row">
+    <input class="search-input" id="searchInput" placeholder="Search by title or owner..."/>
+    <button class="filter-btn active" id="btnAll">All</button>
+    <button class="filter-btn" id="btnPending">Pending</button>
+    <button class="filter-btn" id="btnProgress">In Progress</button>
+    <button class="filter-btn" id="btnValidated">Validated</button>
+    <button class="btn-add" id="btnAddRisk">&#43; Add Risk</button>
+  </div>
+  <div class="section-wrap">
+    <div class="section-header">
+      <div><div class="section-title">Existing Risk Register</div><div class="section-sub">Risks from the current Asset Development Risk Register — Q2 review required</div></div>
+      <div class="section-count" id="countRegister"></div>
+    </div>
+    <div class="risk-list" id="listRegister"><div class="loading-state">Loading risks...</div></div>
+  </div>
+  <div class="section-wrap">
+    <div class="section-header">
+      <div><div class="section-title">Workshop Outcomes — AD Session</div><div class="section-sub">New risks identified during the workshop — to be reviewed, developed, and validated</div></div>
+      <div class="section-count" id="countWorkshop"></div>
+    </div>
+    <div class="risk-list" id="listWorkshop"><div class="loading-state">Loading risks...</div></div>
+  </div>
+  <div class="footer-note"><strong>Next step:</strong> All validated risks will be consolidated into the Asset Development Risk Register for final review and sign-off by the VP Asset Development.</div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div><div class="modal-id" id="mId"></div><div class="modal-title-text" id="mTitle"></div></div>
+      <button class="modal-close" id="btnClose">&#10005;</button>
+    </div>
+    <div class="score-row">
+      <div class="score-block"><div class="score-sublabel">Likelihood</div><div class="score-num" id="sL">&mdash;</div></div>
+      <div class="score-op">&times;</div>
+      <div class="score-block"><div class="score-sublabel">Impact</div><div class="score-num" id="sI">&mdash;</div></div>
+      <div class="score-op">=</div>
+      <div class="score-block"><div class="score-sublabel">Score</div><div class="score-num" id="sS">&mdash;</div></div>
+      <div class="rating-tag" id="sRating" style="display:none"></div>
+    </div>
+    <div class="modal-body">
+      <div class="field"><label>Risk Title</label><input type="text" id="fTitle" placeholder="Short risk title..."/></div>
+      <div class="field"><label>Risk Description</label><textarea id="fDesc" rows="3" placeholder="Describe the risk in detail..."></textarea></div>
+      <div class="field"><label>Impact Description (Consequences)</label><textarea id="fImpDesc" rows="3" placeholder="Describe the potential consequences..."></textarea></div>
+      <div class="field"><label>Contributing Factors (Causes)</label><textarea id="fFactors" rows="3" placeholder="List the root causes..."></textarea></div>
+      <div class="form-grid">
+        <div class="field"><label>Likelihood</label><select id="fLikelihood"><option value="">-- Select --</option><option>1 - Rare</option><option>2 - Unlikely</option><option>3 - Possible</option><option>4 - Likely</option><option>5 - Almost Certain</option></select></div>
+        <div class="field"><label>Impact</label><select id="fImpact"><option value="">-- Select --</option><option>1 - Insignificant</option><option>2 - Low</option><option>3 - Moderate</option><option>4 - High</option><option>5 - Severe</option></select></div>
+        <div class="field"><label>Risk Category</label><select id="fCategory"><option value="">-- Select --</option><option>Strategic</option><option>Financial</option><option>Compliance</option><option>Operational</option><option>HSSE</option></select></div>
+        <div class="field"><label>Risk Owner</label><input type="text" id="fOwner" placeholder="Full name / role..."/></div>
+        <div class="field"><label>Business Unit</label><input type="text" id="fBU" placeholder="e.g. Process Safety..."/></div>
+        <div class="field"><label>Risk Status</label><select id="fRiskStatus"><option value="">-- Select --</option><option>Active</option><option>Inactive</option></select></div>
+      </div>
+      <div class="field"><label>Existing Controls Description</label><textarea id="fControls" rows="3" placeholder="Describe current controls in place..."></textarea></div>
+      <div class="field"><label>Control Owner</label><input type="text" id="fCtrlOwner" placeholder="Control owner name / role..."/></div>
+      <div class="field"><label>Action / Response Plan</label><textarea id="fAction" rows="3" placeholder="Describe the planned response or actions..."></textarea></div>
+      <div class="field"><label>Validation Status</label><select id="fStatus"><option>Pending Review</option><option>In Progress</option><option>Validated</option></select></div>
+      <div class="field"><label>Comments</label><textarea id="fComments" rows="2" placeholder="Add notes or comments..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" id="btnCancel">Cancel</button>
+      <button class="btn btn-save" id="btnSave">Save &amp; Update</button>
+      <button class="btn btn-validate" id="btnValidate">&#10003; Validate Risk</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD MODAL -->
+<div class="add-overlay" id="addOverlay">
+  <div class="add-modal">
+    <div class="add-modal-header"><h3>Add New Risk</h3><button class="modal-close" id="btnAddClose">&#10005;</button></div>
+    <div class="add-modal-body">
+      <div class="field"><label>Risk Title *</label><input type="text" id="newTitle" placeholder="Enter a short risk title..."/></div>
+      <div class="field"><label>Section</label><select id="newSection"><option value="workshop">Workshop Outcome</option><option value="register">Existing Register</option></select></div>
+      <div class="field"><label>Risk Owner</label><input type="text" id="newOwner" placeholder="Risk owner name / role..."/></div>
+      <div class="field"><label>Business Unit</label><input type="text" id="newBU" placeholder="e.g. Asset Development..."/></div>
+    </div>
+    <div class="add-modal-footer">
+      <button class="btn btn-cancel" id="btnAddCancel">Cancel</button>
+      <button class="btn btn-save" id="btnAddConfirm">Add Risk</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE CONFIRM -->
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <h3>Delete Risk?</h3>
+    <p>This will permanently remove the risk for all users. This action cannot be undone.</p>
+    <div class="confirm-btns">
+      <button class="btn btn-cancel" id="btnDelCancel">Cancel</button>
+      <button class="btn-del-confirm" id="btnDelConfirm">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var BIN_ID = "6a41627cda38895dfe0c8150";
+var MASTER_KEY = "$2a$10$bAyARYx9RzAB.Y0XycP.be9LeT.Q40miR0WzOt5gFC4cVViPJcKbO";
+var API_URL = "https://api.jsonbin.io/v3/b/" + BIN_ID;
+
+var RISKS = [];
+var nextId = 100;
+var currentFilter = "All";
+var currentEditId = null;
+var deleteTargetId = null;
+
+var DEFAULT_RISKS = [
+  {id:"AD-R01",source:"register",title:"HVAC System Shutdown",desc:"HVAC System breakdown leading to condensation of moisture on analyzers and on the floor, creating slip and tripping hazards.",impDesc:"Tripping hazards and equipment impact due to condensation of moisture on analyzers and floors.",factors:"HVAC system breakdown leading to condensation; risk of slip and fall for employees.",controls:"Portable AC units deployed for emergency use. Increase HVAC efficiency with additional chillers.",ctrlOwner:"Team Lead",action:"HVAC System on tripping will be rectified immediately by Supporting Services Team. Detail Engineering Requirement for Additional Support is in progress.",likelihood:"5 - Almost Certain",impact:"2 - Low",category:"Financial",owner:"Head of LS",bu:"TS Laboratory Services",riskStatus:"Active",status:"Pending Review",comments:""},
+  {id:"AD-R02",source:"register",title:"Risk of Equipment Breakdown — No Backup Analyzers",desc:"Risk of equipment breakdown with no backup analyzers or 3rd party testing support available.",impDesc:"Product quality certification will be placed on hold and critical tests cannot be released to Operations.",factors:"Budget constraints preventing procurement of critical backup analyzers.",controls:"Performing testing in other lab locations within RPI. Testing at MAF Lab as alternative.",ctrlOwner:"Head Lab Services",action:"Procure backup equipment for critical analysis. Enhance 3rd party support by extending contracts to polymers.",likelihood:"3 - Possible",impact:"3 - Moderate",category:"Operational",owner:"Head Lab Services",bu:"Laboratory Services",riskStatus:"Active",status:"Pending Review",comments:""},
+  {id:"AD-R03",source:"register",title:"Failure to Complete HAZOP Revalidation for OQ RPI Due Assets",desc:"Failure to complete HAZOP revalidation for OQ RPI due assets within the required timeframe.",impDesc:"New hazards and risks are not identified. No actions to reduce risks. Potential Process Safety Events.",factors:"Budget availability constraints limiting revalidation activities.",controls:"Contract is available. HAZOP revalidation is planned according to approved budget.",ctrlOwner:"Head of PS",action:"Execute HAZOP Revalidation for approved assets. Prepare business case for non-approved assets. Seek budget support from Asset.",likelihood:"4 - Likely",impact:"1 - Insignificant",category:"Strategic",owner:"Head of PS",bu:"Process Safety",riskStatus:"Active",status:"Pending Review",comments:""},
+  {id:"AD-R04",source:"register",title:"Robust PS Governance System Required by New Procedures",desc:"Current procedures do not fully cover all relevant CCPS RBPS elements, requiring a robust PS governance system.",impDesc:"Lack of transparent and robust governance system affecting process safety standards.",factors:"Current procedures are linked to many CCPS RBPS elements but not all relevant elements are covered.",controls:"Regular overview and review of current procedures.",ctrlOwner:"Head of PS",action:"Review current procedures (Completed Q1 2024). Create new relevant procedures (Completed Q3 2024). Establish PS Governance project.",likelihood:"3 - Possible",impact:"1 - Insignificant",category:"Compliance",owner:"Head of PS",bu:"Process Safety",riskStatus:"Active",status:"Pending Review",comments:""},
+  {id:"AD-R05",source:"register",title:"OPEX Budget Shortage",desc:"Risk of OPEX budget shortage affecting services, materials, and plant availability.",impDesc:"Services and materials cannot be delivered. Plants availability and reliability could be affected.",factors:"OQ RPI OPEX optimization initiatives creating budget pressure.",controls:"Closely monitoring OPEX for optimization. Reduction of travel between sites. Online meetings.",ctrlOwner:"TS HODs",action:"Reduction of travel between sites. Online meetings. Business cases to cover shortage.",likelihood:"2 - Unlikely",impact:"1 - Insignificant",category:"Financial",owner:"Head of Business Performance",bu:"Business Performance",riskStatus:"Active",status:"Pending Review",comments:""},
+  {id:"AD-W01",source:"workshop",title:"Retention of Expertise",desc:"",impDesc:"",factors:"",controls:"",ctrlOwner:"",action:"",likelihood:"",impact:"",category:"",owner:"",bu:"Asset Development",riskStatus:"",status:"Pending Review",comments:""},
+  {id:"AD-W02",source:"workshop",title:"Unclear Shortage Objective",desc:"",impDesc:"",factors:"",controls:"",ctrlOwner:"",action:"",likelihood:"",impact:"",category:"",owner:"",bu:"Asset Development",riskStatus:"",status:"Pending Review",comments:""},
+  {id:"AD-W03",source:"workshop",title:"Prioritization & Time Management Across Initiatives",desc:"",impDesc:"",factors:"",controls:"",ctrlOwner:"",action:"",likelihood:"",impact:"",category:"",owner:"",bu:"Asset Development",riskStatus:"",status:"Pending Review",comments:""},
+  {id:"AD-W04",source:"workshop",title:"Absence of Certified Expertise for Specific Technologies & Knowledge",desc:"",impDesc:"",factors:"",controls:"",ctrlOwner:"",action:"",likelihood:"",impact:"",category:"",owner:"",bu:"Asset Development",riskStatus:"",status:"Pending Review",comments:""},
+  {id:"AD-W05",source:"workshop",title:"Suppliers & Dependency",desc:"",impDesc:"",factors:"",controls:"",ctrlOwner:"",action:"",likelihood:"",impact:"",category:"",owner:"",bu:"Asset Development",riskStatus:"",status:"Pending Review",comments:""},
+  {id:"AD-W06",source:"workshop",title:"Silos, Transparency & Unclear Objectives",desc:"",impDesc:"",factors:"",controls:"",ctrlOwner:"",action:"",likelihood:"",impact:"",category:"",owner:"",bu:"Asset Development",riskStatus:"",status:"Pending Review",comments:""}
+];
+
+function setSyncStatus(state, text) {
+  var dot = document.getElementById("syncDot");
+  var txt = document.getElementById("syncText");
+  dot.className = "sync-dot" + (state === "syncing" ? " syncing" : state === "error" ? " error" : "");
+  txt.textContent = text;
+}
+
+function loadFromBin() {
+  setSyncStatus("syncing", "Loading...");
+  fetch(API_URL + "/latest", {headers:{"X-Master-Key": MASTER_KEY}})
+    .then(function(r){return r.json();})
+    .then(function(data){
+      var saved = data.record && data.record.risks;
+      if(saved && saved.length > 0) {
+        RISKS = saved;
+        setSyncStatus("ok", "Live \u2014 all changes sync automatically");
+      } else {
+        RISKS = DEFAULT_RISKS.slice();
+        saveToBin(false);
+      }
+      renderAll();
+    })
+    .catch(function(){
+      setSyncStatus("error", "Offline \u2014 changes will not sync");
+      RISKS = DEFAULT_RISKS.slice();
+      renderAll();
+    });
+}
+
+function saveToBin(showSync) {
+  if(showSync !== false) setSyncStatus("syncing", "Saving...");
+  fetch(API_URL, {
+    method: "PUT",
+    headers: {"Content-Type":"application/json","X-Master-Key": MASTER_KEY},
+    body: JSON.stringify({risks: RISKS})
+  })
+  .then(function(){setSyncStatus("ok", "Saved \u2014 all users will see this update");})
+  .catch(function(){setSyncStatus("error", "Save failed \u2014 check connection");});
+}
+
+function sc(r){return (parseInt(r.likelihood)||0)*(parseInt(r.impact)||0);}
+function rating(s){
+  if(!s) return null;
+  if(s<=3) return {label:"Acceptable",color:"#16A34A",bg:"#DCFCE7"};
+  if(s<=9) return {label:"Tolerable",color:"#CA8A04",bg:"#FEF9C3"};
+  if(s<=16) return {label:"Critical",color:"#EA580C",bg:"#FEF3C7"};
+  return {label:"Intolerable",color:"#DC2626",bg:"#FEE2E2"};
+}
+function stStyle(s){
+  if(s==="Validated") return {bg:"#F0FDF4",color:"#15803D",dot:"#22C55E",border:"#22C55E"};
+  if(s==="In Progress") return {bg:"#FFFBEB",color:"#B45309",dot:"#F59E0B",border:"#F59E0B"};
+  return {bg:"#EFF6FF",color:"#1D4ED8",dot:"#3B82F6",border:"#E5E7EB"};
+}
+function comp(r){return [r.desc,r.owner,r.likelihood,r.impact,r.controls].filter(function(x){return !!x;}).length;}
+
+function updateStats(){
+  var total=RISKS.length, pending=0, prog=0, val=0;
+  RISKS.forEach(function(r){
+    if(r.status==="Pending Review") pending++;
+    else if(r.status==="In Progress") prog++;
+    else if(r.status==="Validated") val++;
+  });
+  document.getElementById("statTotal").textContent=total;
+  document.getElementById("statPending").textContent=pending;
+  document.getElementById("statProgress").textContent=prog;
+  document.getElementById("statValidated").textContent=val;
+  document.getElementById("btnAll").textContent="All ("+total+")";
+  document.getElementById("btnPending").textContent="Pending ("+pending+")";
+  document.getElementById("btnProgress").textContent="In Progress ("+prog+")";
+  document.getElementById("btnValidated").textContent="Validated ("+val+")";
+  var pct=total?Math.round((val/total)*100):0;
+  document.getElementById("progressPct").textContent=pct+"%";
+  document.getElementById("progressBar").style.width=pct+"%";
+}
+
+function buildCard(r){
+  var st=stStyle(r.status), s=sc(r), rt=rating(s), pct=Math.round((comp(r)/5)*100);
+  var card=document.createElement("div");
+  card.className="risk-card";card.style.borderLeftColor=st.border;
+  var top=document.createElement("div");top.className="risk-card-top";
+  var left=document.createElement("div");left.style.flex="1";
+  var idEl=document.createElement("div");idEl.className="risk-id";idEl.textContent=r.id;
+  var titleEl=document.createElement("div");titleEl.className="risk-title";titleEl.textContent=r.title;
+  left.appendChild(idEl);left.appendChild(titleEl);
+  var tags=document.createElement("div");tags.className="tags";
+  var srcTag=document.createElement("span");srcTag.className="source-tag";
+  if(r.source==="register"){srcTag.style.background="#EDE9FE";srcTag.style.color="#7C3AED";srcTag.textContent="Register";}
+  else{srcTag.style.background="#FEF3C7";srcTag.style.color="#B45309";srcTag.textContent="Workshop";}
+  tags.appendChild(srcTag);
+  var badge=document.createElement("span");badge.className="status-badge";badge.style.background=st.bg;badge.style.color=st.color;
+  var dot=document.createElement("span");dot.className="status-dot";dot.style.background=st.dot;
+  badge.appendChild(dot);badge.appendChild(document.createTextNode(r.status));tags.appendChild(badge);
+  if(s&&rt){var sb=document.createElement("span");sb.className="score-badge";sb.style.background=rt.bg;sb.style.color=rt.color;sb.textContent="Score "+s+" \u00b7 "+rt.label;tags.appendChild(sb);}
+  var delBtn=document.createElement("button");delBtn.className="del-btn";delBtn.innerHTML="&#128465;";delBtn.title="Delete risk";
+  tags.appendChild(delBtn);
+  top.appendChild(left);top.appendChild(tags);card.appendChild(top);
+  if(r.desc){var descEl=document.createElement("div");descEl.className="risk-desc";descEl.textContent=r.desc.length>130?r.desc.slice(0,130)+"...":r.desc;card.appendChild(descEl);}
+  var footer=document.createElement("div");footer.className="risk-footer";
+  var meta=document.createElement("div");meta.className="risk-meta";
+  if(r.owner){var om=document.createElement("span");om.className="risk-meta-item";om.innerHTML="<strong>Owner:</strong> "+r.owner;meta.appendChild(om);}
+  if(r.bu){var bum=document.createElement("span");bum.className="risk-meta-item";bum.innerHTML="<strong>BU:</strong> "+r.bu;meta.appendChild(bum);}
+  if(r.category){var cm=document.createElement("span");cm.className="risk-meta-item";cm.innerHTML="<strong>Category:</strong> "+r.category;meta.appendChild(cm);}
+  var barWrap=document.createElement("div");barWrap.className="mini-bar-wrap";
+  var barBg=document.createElement("div");barBg.className="mini-bar-bg";
+  var barFill=document.createElement("div");barFill.className="mini-bar-fill";barFill.style.width=pct+"%";barFill.style.background=pct===100?"#22C55E":"#E8621A";
+  barBg.appendChild(barFill);
+  var barPct=document.createElement("span");barPct.style.fontSize="10px";barPct.style.color="#9CA3AF";barPct.textContent=pct+"%";
+  barWrap.appendChild(barBg);barWrap.appendChild(barPct);
+  footer.appendChild(meta);footer.appendChild(barWrap);card.appendChild(footer);
+  card.addEventListener("click",function(e){if(e.target.closest(".del-btn"))return;openEdit(r.id);});
+  delBtn.addEventListener("click",function(e){e.stopPropagation();deleteTargetId=r.id;document.getElementById("confirmOverlay").classList.add("open");});
+  return card;
+}
+
+function renderAll(){
+  var search=document.getElementById("searchInput").value.toLowerCase();
+  var regList=document.getElementById("listRegister"),wrkList=document.getElementById("listWorkshop");
+  regList.innerHTML="";wrkList.innerHTML="";
+  var filtered=RISKS.filter(function(r){
+    var mf=currentFilter==="All"||r.status===currentFilter;
+    var ms=!search||r.title.toLowerCase().indexOf(search)>-1||(r.owner||"").toLowerCase().indexOf(search)>-1||(r.bu||"").toLowerCase().indexOf(search)>-1;
+    return mf&&ms;
+  });
+  var reg=filtered.filter(function(r){return r.source==="register";});
+  var wrk=filtered.filter(function(r){return r.source==="workshop";});
+  document.getElementById("countRegister").textContent=reg.length+" risk"+(reg.length!==1?"s":"")+" shown";
+  document.getElementById("countWorkshop").textContent=wrk.length+" risk"+(wrk.length!==1?"s":"")+" shown";
+  if(!reg.length){var e=document.createElement("div");e.className="empty-state";e.textContent="No register risks match the current filter.";regList.appendChild(e);}
+  else reg.forEach(function(r){regList.appendChild(buildCard(r));});
+  if(!wrk.length){var e2=document.createElement("div");e2.className="empty-state";e2.textContent="No workshop risks match the current filter.";wrkList.appendChild(e2);}
+  else wrk.forEach(function(r){wrkList.appendChild(buildCard(r));});
+  updateStats();
+}
+
+function openEdit(id){
+  var r=RISKS.filter(function(x){return x.id===id;})[0];
+  currentEditId=id;
+  document.getElementById("mId").textContent="Risk ID: "+r.id;
+  document.getElementById("mTitle").textContent=r.title;
+  document.getElementById("fTitle").value=r.title||"";
+  document.getElementById("fDesc").value=r.desc||"";
+  document.getElementById("fImpDesc").value=r.impDesc||"";
+  document.getElementById("fFactors").value=r.factors||"";
+  document.getElementById("fLikelihood").value=r.likelihood||"";
+  document.getElementById("fImpact").value=r.impact||"";
+  document.getElementById("fCategory").value=r.category||"";
+  document.getElementById("fOwner").value=r.owner||"";
+  document.getElementById("fBU").value=r.bu||"";
+  document.getElementById("fRiskStatus").value=r.riskStatus||"";
+  document.getElementById("fControls").value=r.controls||"";
+  document.getElementById("fCtrlOwner").value=r.ctrlOwner||"";
+  document.getElementById("fAction").value=r.action||"";
+  document.getElementById("fStatus").value=r.status||"Pending Review";
+  document.getElementById("fComments").value=r.comments||"";
+  updateScore();
+  document.getElementById("overlay").classList.add("open");
+}
+function closeEdit(){document.getElementById("overlay").classList.remove("open");currentEditId=null;}
+
+function updateScore(){
+  var l=parseInt(document.getElementById("fLikelihood").value)||0;
+  var i=parseInt(document.getElementById("fImpact").value)||0;
+  document.getElementById("sL").textContent=l||"\u2014";
+  document.getElementById("sI").textContent=i||"\u2014";
+  var s=l*i;document.getElementById("sS").textContent=s||"\u2014";
+  var rt=rating(s),rEl=document.getElementById("sRating");
+  if(rt){rEl.style.display="inline-block";rEl.textContent=rt.label;rEl.style.background=rt.bg;rEl.style.color=rt.color;document.getElementById("sS").style.color=rt.color;}
+  else{rEl.style.display="none";document.getElementById("sS").style.color="#00205B";}
+}
+
+function collectForm(extraStatus){
+  return {title:document.getElementById("fTitle").value,desc:document.getElementById("fDesc").value,impDesc:document.getElementById("fImpDesc").value,factors:document.getElementById("fFactors").value,likelihood:document.getElementById("fLikelihood").value,impact:document.getElementById("fImpact").value,category:document.getElementById("fCategory").value,owner:document.getElementById("fOwner").value,bu:document.getElementById("fBU").value,riskStatus:document.getElementById("fRiskStatus").value,controls:document.getElementById("fControls").value,ctrlOwner:document.getElementById("fCtrlOwner").value,action:document.getElementById("fAction").value,status:extraStatus||document.getElementById("fStatus").value,comments:document.getElementById("fComments").value};
+}
+
+function saveRisk(){
+  var idx=RISKS.findIndex(function(r){return r.id===currentEditId;});
+  var f=collectForm();Object.keys(f).forEach(function(k){RISKS[idx][k]=f[k];});
+  renderAll();closeEdit();saveToBin();
+}
+function validateRisk(){
+  var idx=RISKS.findIndex(function(r){return r.id===currentEditId;});
+  var f=collectForm("Validated");Object.keys(f).forEach(function(k){RISKS[idx][k]=f[k];});
+  renderAll();closeEdit();saveToBin();
+}
+function setFilter(f,btnId){
+  currentFilter=f;
+  ["btnAll","btnPending","btnProgress","btnValidated"].forEach(function(id){document.getElementById(id).classList.remove("active");});
+  document.getElementById(btnId).classList.add("active");renderAll();
+}
+
+document.getElementById("btnAddRisk").addEventListener("click",function(){
+  document.getElementById("newTitle").value="";document.getElementById("newOwner").value="";document.getElementById("newBU").value="";document.getElementById("newSection").value="workshop";
+  document.getElementById("addOverlay").classList.add("open");
+});
+document.getElementById("btnAddClose").addEventListener("click",function(){document.getElementById("addOverlay").classList.remove("open");});
+document.getElementById("btnAddCancel").addEventListener("click",function(){document.getElementById("addOverlay").classList.remove("open");});
+document.getElementById("btnAddConfirm").addEventListener("click",function(){
+  var t=document.getElementById("newTitle").value.trim();
+  if(!t){alert("Please enter a risk title.");return;}
+  var sec=document.getElementById("newSection").value;
+  var newRisk={id:(sec==="register"?"AD-R":"AD-W")+nextId++,source:sec,title:t,desc:"",impDesc:"",factors:"",controls:"",ctrlOwner:"",action:"",likelihood:"",impact:"",category:"",owner:document.getElementById("newOwner").value,bu:document.getElementById("newBU").value,riskStatus:"",status:"Pending Review",comments:""};
+  RISKS.push(newRisk);
+  document.getElementById("addOverlay").classList.remove("open");
+  renderAll();saveToBin();
+});
+
+document.getElementById("btnDelCancel").addEventListener("click",function(){document.getElementById("confirmOverlay").classList.remove("open");deleteTargetId=null;});
+document.getElementById("btnDelConfirm").addEventListener("click",function(){
+  if(deleteTargetId){RISKS=RISKS.filter(function(r){return r.id!==deleteTargetId;});}
+  document.getElementById("confirmOverlay").classList.remove("open");deleteTargetId=null;renderAll();saveToBin();
+});
+
+document.getElementById("btnClose").addEventListener("click",closeEdit);
+document.getElementById("btnCancel").addEventListener("click",closeEdit);
+document.getElementById("btnSave").addEventListener("click",saveRisk);
+document.getElementById("btnValidate").addEventListener("click",validateRisk);
+document.getElementById("fLikelihood").addEventListener("change",updateScore);
+document.getElementById("fImpact").addEventListener("change",updateScore);
+document.getElementById("overlay").addEventListener("click",function(e){if(e.target===this)closeEdit();});
+document.getElementById("addOverlay").addEventListener("click",function(e){if(e.target===this)document.getElementById("addOverlay").classList.remove("open");});
+document.getElementById("searchInput").addEventListener("input",renderAll);
+document.getElementById("btnAll").addEventListener("click",function(){setFilter("All","btnAll");});
+document.getElementById("btnPending").addEventListener("click",function(){setFilter("Pending Review","btnPending");});
+document.getElementById("btnProgress").addEventListener("click",function(){setFilter("In Progress","btnProgress");});
+document.getElementById("btnValidated").addEventListener("click",function(){setFilter("Validated","btnValidated");});
+
+loadFromBin();
+</script>
+</body>
+</html>
